@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartSpend - Financial Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>SmartSpend</h2>
+            <p>Personal Finance</p>
+        </div>
+
+        <nav>
+            <a href="index.html" class="active">Dashboard</a>
+            <a href="transactions.html">Transactions</a>
+            <a href="budgets.html">Budgets</a>
+            <a href="savings-goals.html">Savings Goals</a>
+            <a href="analytics.html">Analytics</a>
+            <a href="forecasts.html">Forecasts</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <!-- Settings -->
+            <a href="settings.html" id="settings-link">
+                Settings
+            </a>
+
+            <!-- Logout -->
+            <a href="login.html" id="logout-link">
+                Logout
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+
+            <div>
+                <h1>Financial Dashboard</h1>
+                <p>Welcome back! Here's your financial overview.</p>
+            </div>
+
+            <button
+                class="add-button"
+                id="add-transaction-button"
+                type="button"
+            >
+                + Add Transaction
+            </button>
+
+        </header>
+
+
+        <!-- Summary Cards -->
+        <section class="summary-grid">
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Income
+                </div>
+
+                <div
+                    class="card-value"
+                    id="total-income"
+                >
+                    ₹0
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Expenses
+                </div>
+
+                <div
+                    class="card-value"
+                    id="total-expenses"
+                >
+                    ₹0
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Current Balance
+                </div>
+
+                <div
+                    class="card-value"
+                    id="current-balance"
+                >
+                    ₹0
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Transactions
+                </div>
+
+                <div
+                    class="card-value"
+                    id="transaction-count"
+                >
+                    0
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Dashboard Sections -->
+        <section class="dashboard-grid">
+
+            <!-- Category Spending -->
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>Spending by Category</h2>
+                </div>
+
+                <div id="category-list">
+                    <p>Loading...</p>
+                </div>
+
+            </div>
+
+
+            <!-- Budget Usage -->
+            <div class="panel">
+
+                <div class="panel-header">
+                    <h2>Budget Usage</h2>
+                </div>
+
+                <div id="budget-list">
+                    <p>Loading...</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Analytics Charts -->
+        <section class="dashboard-grid">
+
+            <!-- Expense Distribution -->
+            <div class="panel chart-panel">
+
+                <div class="panel-header">
+                    <h2>Expense Distribution</h2>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- Spending by Category -->
+            <div class="panel chart-panel">
+
+                <div class="panel-header">
+                    <h2>Spending by Category</h2>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Income vs Expenses -->
+        <section class="panel chart-panel income-expense-panel">
+
+            <div class="panel-header">
+                <h2>Income vs Expenses</h2>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="incomeExpenseChart"></canvas>
+            </div>
+
+        </section>
+
+
+        <!-- Recurring Expenses -->
+        <section class="panel recurring-panel">
+
+            <div class="panel-header">
+                <h2>Recurring Expenses</h2>
+            </div>
+
+            <div class="recurring-content">
+
+                <div>
+                    <span>
+                        Total Recurring Expense
+                    </span>
+
+                    <strong id="recurring-total">
+                        ₹0
+                    </strong>
+                </div>
+
+
+                <div>
+                    <span>
+                        Recurring Transactions
+                    </span>
+
+                    <strong id="recurring-count">
+                        0
+                    </strong>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Dashboard JavaScript -->
+    <script src="app.js"></script>
+
+</body>
+</html>

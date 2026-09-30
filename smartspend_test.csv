@@ -1,0 +1,5 @@
+﻿amount,transaction_type,transaction_date,description,merchant,payment_method,category
+2500,expense,2026-09-21,Groceries,Supermarket,UPI,Food
+1200,expense,2026-09-21,Internet Bill,Internet Provider,UPI,Utilities
+800,expense,2026-09-21,Transport,Taxi,UPI,Transport
+50000,income,2026-09-21,Monthly Salary,Company,Bank Transfer,Salary

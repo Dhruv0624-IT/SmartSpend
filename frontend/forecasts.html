@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Forecasts - SmartSpend</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- ==================================================
+         SIDEBAR
+    ================================================== -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-logo">
+            <h2>SmartSpend</h2>
+            <p>Personal Finance</p>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <a href="index.html">
+                Dashboard
+            </a>
+
+            <a href="transactions.html">
+                Transactions
+            </a>
+
+            <a href="budgets.html">
+                Budgets
+            </a>
+
+            <a href="savings-goals.html">
+                Savings Goals
+            </a>
+
+            <a href="analytics.html">
+                Analytics
+            </a>
+
+            <a
+                href="forecasts.html"
+                class="active"
+            >
+                Forecasts
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <button
+                type="button"
+                onclick="logout()"
+                class="logout-button"
+            >
+                Logout
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- ==================================================
+         MAIN CONTENT
+    ================================================== -->
+
+    <main class="main-content">
+
+        <!-- HEADER -->
+
+        <div class="page-header">
+
+            <div>
+
+                <h1>Expense Forecasts</h1>
+
+                <p>
+                    Predict future spending using machine learning
+                    and historical transaction data.
+                </p>
+
+            </div>
+
+            <div
+    class="page-header-actions"
+    style="
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+    "
+>
+
+    <button
+        id="generateMLForecastButton"
+        class="primary-button"
+        type="button"
+        style="
+            width: auto;
+            min-width: 150px;
+            white-space: nowrap;
+        "
+    >
+        Generate ML Forecast
+    </button>
+
+    <button
+        type="button"
+        class="secondary-button"
+        onclick="openForecastModal()"
+        style="
+            width: auto;
+            min-width: 120px;
+            white-space: nowrap;
+        "
+    >
+        Add Forecast
+    </button>
+
+</div>
+
+        </div>
+
+
+        <!-- ==================================================
+             SUMMARY CARDS
+        ================================================== -->
+
+        <div class="summary-grid">
+
+            <div class="summary-card">
+
+                <div class="summary-card-label">
+                    Total Predicted
+                </div>
+
+                <div
+                    id="forecast-total"
+                    class="summary-card-value"
+                >
+                    ₹0
+                </div>
+
+            </div>
+
+
+            <div class="summary-card">
+
+                <div class="summary-card-label">
+                    Average Prediction
+                </div>
+
+                <div
+                    id="forecast-average"
+                    class="summary-card-value"
+                >
+                    ₹0
+                </div>
+
+            </div>
+
+
+            <div class="summary-card">
+
+                <div class="summary-card-label">
+                    Forecast Count
+                </div>
+
+                <div
+                    id="forecast-count"
+                    class="summary-card-value"
+                >
+                    0
+                </div>
+
+            </div>
+
+
+            <div class="summary-card">
+
+                <div class="summary-card-label">
+                    Latest Model
+                </div>
+
+                <div
+                    id="forecast-model"
+                    class="summary-card-value"
+                >
+                    —
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================================
+             FORECAST CHART
+        ================================================== -->
+
+        <div class="content-card">
+
+            <div class="content-card-header">
+
+                <div>
+
+                    <h2>Forecast Trend</h2>
+
+                    <p>
+                        Predicted future expense amounts.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div
+                style="
+                    position: relative;
+                    width: 100%;
+                    height: 350px;
+                "
+            >
+
+                <canvas id="forecastChart"></canvas>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================================
+             MODEL PERFORMANCE COMPARISON
+        ================================================== -->
+
+        <div
+            id="modelComparisonCard"
+            class="content-card"
+            style="margin-top: 24px;"
+        >
+
+            <div class="content-card-header">
+
+                <div>
+
+                    <h2>Model Performance Comparison</h2>
+
+                    <p>
+                        Validation metrics for the machine learning
+                        models tested during the latest forecast.
+                    </p>
+
+                </div>
+
+                <div
+                    id="selectedModelBadge"
+                    style="
+                        display: none;
+                        padding: 7px 12px;
+                        border-radius: 20px;
+                        font-size: 13px;
+                        font-weight: 600;
+                    "
+                >
+                    Selected Model
+                </div>
+
+            </div>
+
+
+            <div
+                id="modelComparisonEmpty"
+                style="
+                    padding: 30px 10px;
+                    text-align: center;
+                    color: #777;
+                "
+            >
+                Generate an ML forecast to see model performance
+                comparison.
+            </div>
+
+
+            <div
+                id="modelComparisonContent"
+                style="display: none;"
+            >
+
+                <div
+                    style="
+                        overflow-x: auto;
+                        width: 100%;
+                    "
+                >
+
+                    <table
+                        class="table"
+                        style="
+                            width: 100%;
+                            margin-bottom: 0;
+                        "
+                    >
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Model</th>
+
+                                <th>MAE</th>
+
+                                <th>RMSE</th>
+
+                                <th>Status</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="model-comparison-body">
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <div
+                    style="
+                        margin-top: 18px;
+                        padding: 14px 16px;
+                        border-radius: 8px;
+                        background: rgba(0, 0, 0, 0.03);
+                        font-size: 13px;
+                        line-height: 1.6;
+                    "
+                >
+
+                    <strong>How to read these metrics:</strong>
+
+                    Lower MAE and RMSE indicate smaller validation
+                    errors. The model with the lowest validation RMSE
+                    is selected for the final forecast.
+
+                    <br><br>
+
+                    <strong>Validation Score:</strong>
+
+                    The validation score shown in the forecast table
+                    is an R²-derived presentation score based on the
+                    validation data. It is <strong>not prediction
+                    accuracy</strong> and should not be interpreted as
+                    a probability that the forecast will be correct.
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ==================================================
+             FORECAST DETAILS
+        ================================================== -->
+
+        <div
+            class="content-card"
+            style="margin-top: 24px;"
+        >
+
+            <div class="content-card-header">
+
+                <div>
+
+                    <h2>Forecast Details</h2>
+
+                    <p>
+                        Previously generated forecasts and validation
+                        metrics.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div
+                style="
+                    overflow-x: auto;
+                    width: 100%;
+                "
+            >
+
+                <table class="table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Date</th>
+
+                            <th>Category</th>
+
+                            <th>Predicted Amount</th>
+
+                            <th>Model</th>
+
+                            <th>Validation Score</th>
+
+                            <th>MAE</th>
+
+                            <th>RMSE</th>
+
+                            <th>Actions</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="forecast-table-body">
+
+                        <tr>
+
+                            <td
+                                colspan="8"
+                                class="table-empty"
+                            >
+                                Loading forecasts...
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- ==================================================
+     FORECAST MODAL
+================================================== -->
+
+<div
+    id="forecastModal"
+    class="modal"
+>
+
+    <div class="modal-content">
+
+        <div class="modal-header">
+
+            <h2 id="forecast-modal-title">
+                Add Forecast
+            </h2>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeForecastModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <form id="forecastForm">
+
+            <div class="form-group">
+
+                <label for="forecastCategory">
+                    Category
+                </label>
+
+                <select
+                    id="forecastCategory"
+                >
+
+                    <option value="">
+                        Overall / No Category
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="forecastDate">
+                    Forecast Date
+                </label>
+
+                <input
+                    type="date"
+                    id="forecastDate"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="forecastAmount">
+                    Predicted Amount
+                </label>
+
+                <input
+                    type="number"
+                    id="forecastAmount"
+                    min="0"
+                    step="0.01"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="forecastModel">
+                    Model Name
+                </label>
+
+                <input
+                    type="text"
+                    id="forecastModel"
+                    placeholder="Example: Random Forest"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="forecastConfidence">
+                    Validation Score
+                </label>
+
+                <input
+                    type="number"
+                    id="forecastConfidence"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    placeholder="Example: 20.34"
+                >
+
+            </div>
+
+
+            <div
+                id="forecastMessage"
+                class="form-message"
+            ></div>
+
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="secondary-button"
+                    onclick="closeForecastModal()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                >
+                    Save Forecast
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- ==================================================
+     JAVASCRIPT
+================================================== -->
+
+<script src="forecasts.js"></script>
+
+</body>
+</html>

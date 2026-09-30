@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>SmartSpend - Budgets</title>
+
+    <link
+        rel="stylesheet"
+        href="style.css"
+    >
+
+</head>
+
+
+<body>
+
+    <div class="dashboard-container">
+
+
+        <!-- =========================================
+             SIDEBAR
+        ========================================== -->
+
+        <aside class="sidebar">
+
+            <div class="sidebar-header">
+
+                <h2>SmartSpend</h2>
+
+                <p>Personal Finance</p>
+
+            </div>
+
+
+            <nav>
+
+                <a href="index.html">
+                    Dashboard
+                </a>
+
+                <a href="transactions.html">
+                    Transactions
+                </a>
+
+                <a
+                    href="budgets.html"
+                    class="active"
+                >
+                    Budgets
+                </a>
+
+               <a href="savings-goals.html">Savings Goals</a>
+               
+                <a href="#">
+                    Analytics
+                </a>
+
+                <a href="forecasts.html">Forecasts</a>
+
+            </nav>
+
+
+            <div class="sidebar-footer">
+
+                <button
+                    id="logoutButton"
+                    class="logout-button"
+                >
+                    Logout
+                </button>
+
+            </div>
+
+        </aside>
+
+
+
+        <!-- =========================================
+             MAIN CONTENT
+        ========================================== -->
+
+        <main class="main-content">
+
+
+            <!-- PAGE HEADER -->
+
+            <div class="page-header">
+
+                <div>
+
+                    <h1>Budgets</h1>
+
+                    <p>
+                        Manage your spending limits and
+                        track your budget progress.
+                    </p>
+
+                </div>
+
+
+                <button
+                    id="openAddBudget"
+                    class="primary-button"
+                >
+                    + Add Budget
+                </button>
+
+            </div>
+
+
+
+            <!-- =========================================
+                 SUMMARY CARDS
+            ========================================== -->
+
+            <section class="budget-summary">
+
+
+                <div class="budget-summary-card">
+
+                    <div class="summary-card-title">
+                        Total Budget
+                    </div>
+
+                    <div
+                        id="total-budget"
+                        class="summary-card-value"
+                    >
+                        ₹0
+                    </div>
+
+                </div>
+
+
+                <div class="budget-summary-card">
+
+                    <div class="summary-card-title">
+                        Total Spent
+                    </div>
+
+                    <div
+                        id="total-budget-spent"
+                        class="summary-card-value expense-text"
+                    >
+                        ₹0
+                    </div>
+
+                </div>
+
+
+                <div class="budget-summary-card">
+
+                    <div class="summary-card-title">
+                        Remaining
+                    </div>
+
+                    <div
+                        id="total-budget-remaining"
+                        class="summary-card-value income-text"
+                    >
+                        ₹0
+                    </div>
+
+                </div>
+
+
+                <div class="budget-summary-card">
+
+                    <div class="summary-card-title">
+                        Budgets
+                    </div>
+
+                    <div
+                        id="budget-count"
+                        class="summary-card-value"
+                    >
+                        0
+                    </div>
+
+                </div>
+
+
+            </section>
+
+
+
+            <!-- =========================================
+                 BUDGET LIST
+            ========================================== -->
+
+            <section class="content-card">
+
+                <div class="section-header">
+
+                    <div>
+
+                        <h2>Your Budgets</h2>
+
+                        <p>
+                            Monitor how much you have spent
+                            from each budget.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    id="budget-list"
+                    class="budget-list"
+                >
+
+                    <!-- Budget cards will be
+                         generated using JavaScript -->
+
+                    <div class="budget-empty">
+
+                        <h3>No budgets found</h3>
+
+                        <p>
+                            Create your first budget
+                            to start tracking your spending.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+        </main>
+
+    </div>
+
+
+
+    <!-- =========================================
+         ADD / EDIT BUDGET MODAL
+    ========================================== -->
+
+    <div
+        id="budgetModal"
+        class="modal-overlay"
+    >
+
+        <div class="modal">
+
+
+            <!-- MODAL HEADER -->
+
+            <div class="modal-header">
+
+                <h2 id="budgetModalTitle">
+                    Add Budget
+                </h2>
+
+                <button
+                    id="closeBudgetModal"
+                    class="modal-close"
+                    type="button"
+                >
+                    &times;
+                </button>
+
+            </div>
+
+
+
+            <!-- BUDGET FORM -->
+
+            <form
+                id="budgetForm"
+            >
+
+
+                <!-- CATEGORY -->
+
+                <div class="form-group">
+
+                    <label for="budgetCategory">
+
+                        Category
+
+                    </label>
+
+                    <select
+                        id="budgetCategory"
+                        required
+                    >
+
+                        <option value="">
+                            Select Category
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+
+                <!-- BUDGET NAME -->
+
+                <div class="form-group">
+
+                    <label for="budgetName">
+
+                        Budget Name
+
+                    </label>
+
+                    <input
+                        type="text"
+                        id="budgetName"
+                        placeholder="Example: September Food Budget"
+                        required
+                    >
+
+                </div>
+
+
+
+                <!-- AMOUNT -->
+
+                <div class="form-group">
+
+                    <label for="budgetAmount">
+
+                        Budget Amount
+
+                    </label>
+
+                    <input
+                        type="number"
+                        id="budgetAmount"
+                        placeholder="10000"
+                        min="1"
+                        step="0.01"
+                        required
+                    >
+
+                </div>
+
+
+
+                <!-- PERIOD -->
+
+                <div class="form-group">
+
+                    <label for="budgetPeriod">
+
+                        Period
+
+                    </label>
+
+                    <select
+                        id="budgetPeriod"
+                        required
+                    >
+
+                        <option value="">
+                            Select Period
+                        </option>
+
+                        <option value="monthly">
+                            Monthly
+                        </option>
+
+                        <option value="weekly">
+                            Weekly
+                        </option>
+
+                        <option value="yearly">
+                            Yearly
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+
+                <!-- START DATE -->
+
+                <div class="form-group">
+
+                    <label for="budgetStartDate">
+
+                        Start Date
+
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="budgetStartDate"
+                        required
+                    >
+
+                </div>
+
+
+
+                <!-- END DATE -->
+
+                <div class="form-group">
+
+                    <label for="budgetEndDate">
+
+                        End Date
+
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="budgetEndDate"
+                        required
+                    >
+
+                </div>
+
+
+
+                <!-- ALERT PERCENTAGE -->
+
+                <div class="form-group">
+
+                    <label for="budgetAlertPercentage">
+
+                        Alert Percentage
+
+                    </label>
+
+                    <input
+                        type="number"
+                        id="budgetAlertPercentage"
+                        value="80"
+                        min="1"
+                        max="100"
+                        required
+                    >
+
+                    <small>
+                        Alert when spending reaches
+                        this percentage of the budget.
+                    </small>
+
+                </div>
+
+
+
+                <!-- MESSAGE -->
+
+                <div
+                    id="budgetMessage"
+                    class="form-message"
+                ></div>
+
+
+
+                <!-- BUTTONS -->
+
+                <div class="modal-actions">
+
+                    <button
+                        type="button"
+                        id="cancelBudget"
+                        class="secondary-button"
+                    >
+                        Cancel
+                    </button>
+
+
+                    <button
+                        type="submit"
+                        class="primary-button"
+                    >
+                        Save Budget
+                    </button>
+
+                </div>
+
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- =========================================
+         JAVASCRIPT
+    ========================================== -->
+
+    <script src="budgets.js"></script>
+
+</body>
+
+</html>

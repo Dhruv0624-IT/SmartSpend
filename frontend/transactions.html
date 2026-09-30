@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartSpend - Transactions</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <h2>SmartSpend</h2>
+            <p>Personal Finance</p>
+        </div>
+
+        <nav>
+            <a href="index.html">Dashboard</a>
+
+            <a href="transactions.html" class="active">
+                Transactions
+            </a>
+
+            <a href="budgets.html">
+                Budgets
+            </a>
+
+            <a href="savings-goals.html">
+                Savings Goals
+            </a>
+
+            <a href="analytics.html">
+                Analytics
+            </a>
+
+            <a href="forecasts.html">
+                Forecasts
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <a href="#">
+                Settings
+            </a>
+
+            <a href="login.html">
+                Logout
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+
+            <div>
+
+                <h1>
+                    Transactions
+                </h1>
+
+                <p>
+                    View and manage your financial transactions.
+                </p>
+
+            </div>
+
+            <button
+                class="add-button"
+                id="openAddTransaction">
+
+                + Add Transaction
+
+            </button>
+
+        </header>
+
+
+        <!-- TRANSACTION SUMMARY -->
+        <section class="summary-grid">
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Transactions
+                </div>
+
+                <div
+                    class="card-value"
+                    id="transaction-total">
+
+                    0
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Income
+                </div>
+
+                <div
+                    class="card-value"
+                    id="transaction-income">
+
+                    ₹0
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Expenses
+                </div>
+
+                <div
+                    class="card-value"
+                    id="transaction-expenses">
+
+                    ₹0
+
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <div class="card-title">
+                    Balance
+                </div>
+
+                <div
+                    class="card-value"
+                    id="transaction-balance">
+
+                    ₹0
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- TRANSACTIONS TABLE -->
+        <section class="panel">
+
+            <div class="panel-header">
+
+                <h2>
+                    All Transactions
+                </h2>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table class="transaction-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Date
+                            </th>
+
+                            <th>
+                                Description
+                            </th>
+
+                            <th>
+                                Category
+                            </th>
+
+                            <th>
+                                Type
+                            </th>
+
+                            <th>
+                                Amount
+                            </th>
+
+                            <th>
+                                Payment Method
+                            </th>
+
+                            <th>
+                                Actions
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="transaction-table-body">
+
+                        <tr>
+
+                            <td colspan="7">
+                                Loading transactions...
+                            </td>
+
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ADD / EDIT TRANSACTION MODAL -->
+    <div
+        class="modal-overlay"
+        id="transactionModal">
+
+        <div class="modal">
+
+
+            <!-- MODAL HEADER -->
+            <div class="modal-header">
+
+                <h2 id="transactionModalTitle">
+                    Add Transaction
+                </h2>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    id="closeTransactionModal">
+
+                    ×
+
+                </button>
+
+            </div>
+
+
+            <!-- TRANSACTION FORM -->
+            <form id="transactionForm">
+
+
+                <!-- AMOUNT -->
+                <div class="form-group">
+
+                    <label for="transactionAmount">
+                        Amount
+                    </label>
+
+                    <input
+                        type="number"
+                        id="transactionAmount"
+                        step="0.01"
+                        min="0.01"
+                        required>
+
+                </div>
+
+
+                <!-- TYPE -->
+                <div class="form-group">
+
+                    <label for="transactionType">
+                        Type
+                    </label>
+
+                    <select
+                        id="transactionType"
+                        required>
+
+                        <option value="expense">
+                            Expense
+                        </option>
+
+                        <option value="income">
+                            Income
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- CATEGORY -->
+                <div class="form-group">
+
+                    <label for="transactionCategory">
+                        Category
+                    </label>
+
+                    <select
+                        id="transactionCategory">
+
+                        <option value="">
+                            Select category
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- DATE -->
+                <div class="form-group">
+
+                    <label for="transactionDate">
+                        Date
+                    </label>
+
+                    <input
+                        type="datetime-local"
+                        id="transactionDate"
+                        required>
+
+                </div>
+
+
+                <!-- DESCRIPTION -->
+                <div class="form-group">
+
+                    <label for="transactionDescription">
+                        Description
+                    </label>
+
+                    <input
+                        type="text"
+                        id="transactionDescription"
+                        maxlength="255">
+
+                </div>
+
+
+                <!-- MERCHANT -->
+                <div class="form-group">
+
+                    <label for="transactionMerchant">
+                        Merchant
+                    </label>
+
+                    <input
+                        type="text"
+                        id="transactionMerchant"
+                        maxlength="150">
+
+                </div>
+
+
+                <!-- PAYMENT METHOD -->
+                <div class="form-group">
+
+                    <label for="transactionPayment">
+                        Payment Method
+                    </label>
+
+                    <select
+                        id="transactionPayment">
+
+                        <option value="">
+                            Select payment method
+                        </option>
+
+                        <option value="UPI">
+                            UPI
+                        </option>
+
+                        <option value="Cash">
+                            Cash
+                        </option>
+
+                        <option value="Credit Card">
+                            Credit Card
+                        </option>
+
+                        <option value="Debit Card">
+                            Debit Card
+                        </option>
+
+                        <option value="Bank Transfer">
+                            Bank Transfer
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- SUBMIT -->
+                <button
+                    type="submit"
+                    class="auth-button">
+
+                    Save Transaction
+
+                </button>
+
+            </form>
+
+
+            <!-- MESSAGE -->
+            <div
+                id="transactionMessage"
+                class="auth-message">
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script src="transactions.js"></script>
+
+</body>
+
+</html>
