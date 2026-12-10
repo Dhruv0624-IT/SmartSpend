@@ -1,4 +1,3 @@
-const API_URL = "http://127.0.0.1:8000";
 
 
 // ========================================
@@ -23,7 +22,7 @@ async function loadTransactions() {
 
         const response =
             await fetch(
-                `${API_URL}/transactions/`,
+                `${API_URL}/transactions/${buildTransactionQuery()}`,
                 {
                     method: "GET",
 
@@ -87,6 +86,12 @@ async function loadTransactions() {
         // Update summary
         updateTransactionSummary(
             transactions
+        );
+
+
+        // Tell the user when a filter is limiting what they see
+        updateFilterResultCount(
+            transactions.length
         );
 
     }
@@ -1312,28 +1317,6 @@ function capitalize(
         +
         value.slice(1)
     );
-}
-
-
-// ========================================
-// HTML ESCAPING
-// ========================================
-
-function escapeHTML(
-    value
-) {
-
-    const div =
-        document.createElement(
-            "div"
-        );
-
-
-    div.textContent =
-        value;
-
-
-    return div.innerHTML;
 }
 
 

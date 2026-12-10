@@ -1,4 +1,3 @@
-const API_URL = "http://127.0.0.1:8000";
 
 let categories = [];
 
@@ -875,28 +874,13 @@ function convertToDateTimeLocal(
 
 
 /* =========================
-   HTML ESCAPE
-========================= */
-
-function escapeHtml(value) {
-
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-
-/* =========================
    LOGOUT
 ========================= */
 
 function logout() {
 
     localStorage.removeItem(
-        "access_token"
+        "smartspend_token"
     );
 
     window.location.href =
