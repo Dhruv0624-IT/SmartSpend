@@ -10,6 +10,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.database import Base
+from backend.app.utils import utcnow
 
 
 class Transaction(Base):
@@ -26,7 +27,7 @@ class Transaction(Base):
         index=True
     )
 
-    category_id: Mapped[int] = mapped_column(
+    category_id: Mapped[int | None] = mapped_column(
         ForeignKey("categories.id", ondelete="SET NULL"),
         nullable=True,
         index=True
@@ -70,6 +71,6 @@ class Transaction(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
+        default=utcnow,
         nullable=False
     )

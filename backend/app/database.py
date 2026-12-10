@@ -12,9 +12,21 @@ if not DATABASE_URL:
     raise ValueError("DATABASE_URL is not configured in .env")
 
 
+engine_options = {
+    "echo": False,
+    # Checks that a pooled connection is still alive before using it.
+    "pool_pre_ping": True,
+}
+
+# SQLite (used by the automated tests) needs this flag because FastAPI
+# handles requests in different threads.
+if DATABASE_URL.startswith("sqlite"):
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+
 engine = create_engine(
     DATABASE_URL,
-    echo=False,
+    **engine_options,
 )
 
 
