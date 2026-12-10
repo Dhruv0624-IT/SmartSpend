@@ -14,3 +14,20 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Environment variants (keep the example file)
+.env.*
+!.env.example
+
+# Virtual environments
+.venv/
+env/
+
+# Test / tooling caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite3

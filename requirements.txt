@@ -1,0 +1,25 @@
+# Web framework
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9          # needed for CSV file uploads
+
+# Database
+SQLAlchemy>=2.0.30,<2.2
+psycopg2-binary>=2.9             # PostgreSQL driver
+alembic>=1.13                    # database migrations
+
+# Configuration, validation and security
+python-dotenv>=1.0
+pydantic[email]>=2.6
+python-jose[cryptography]>=3.3   # login tokens (JWT)
+passlib[bcrypt]>=1.7.4           # password hashing
+bcrypt>=4.0.1,<4.1               # newer versions break passlib
+
+# Data analysis and forecasting
+pandas>=2.1
+numpy>=1.26
+scikit-learn>=1.4
+
+# Optional: adds one more model to the forecast comparison.
+# The app works without it.
+# xgboost>=2.0
