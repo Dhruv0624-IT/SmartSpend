@@ -69,6 +69,28 @@ class Transaction(Base):
         nullable=False
     )
 
+    # --- Automatic repeating --------------------------------------------
+    # "weekly", "monthly" or "yearly" on the ORIGINAL transaction (the
+    # template). Empty means it does not repeat by itself.
+    recurrence: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True
+    )
+
+    # Copies are created up to this date. Moving forward only means a copy
+    # that you delete is never created again.
+    recurrence_generated_until: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True
+    )
+
+    # On a generated copy: the template it came from.
+    recurring_parent_id: Mapped[int | None] = mapped_column(
+        ForeignKey("transactions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=utcnow,
