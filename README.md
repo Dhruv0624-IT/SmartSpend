@@ -7,9 +7,10 @@ Built with **FastAPI**, **PostgreSQL**, **SQLAlchemy/Alembic**, **scikit-learn**
 ## Features
 
 - **Accounts** with secure login (bcrypt passwords, JWT tokens, login rate limiting)
-- **Transactions**: add, edit, delete, plus search, filters (type, category, dates), sorting and paging
+- **Transactions**: add, edit, delete, plus search, filters (type, category, dates), sorting, paging and totals for the filtered view
 - **Categories**: a ready-made set for every new account, fully editable in *Settings*
-- **CSV import** with row-by-row error reports, duplicate detection and automatic category creation
+- **Recurring transactions**: mark rent, salary or subscriptions as weekly / monthly / yearly and they are added automatically
+- **CSV and bank statement import**: pick which column is which, with Debit/Credit columns, row-by-row error reports, duplicate detection and automatic category creation
 - **CSV export** of everything or of just the filtered view
 - **Budgets** per category with warnings when you get close to, or go over, the limit
 - **Savings goals** with progress tracking
@@ -57,22 +58,31 @@ Then open http://localhost:8000/app/. The database and the migrations are handle
 
 ## Importing your own data
 
-Go to **Transactions → Import CSV**. The file needs a header row with these columns:
+Go to **Transactions → Import CSV** and choose a file. SmartSpend shows the first rows and guesses which column is which (it knows common bank headers such as *Txn Date*, *Narration*, *Withdrawal Amt.*, *Deposit Amt.*). Correct anything that is wrong, then press **Import**.
 
-| Column | Required | Notes |
-|---|---|---|
-| `amount` | yes | A positive number. Symbols such as `₹` and commas are fine. |
-| `transaction_type` | yes | `income` or `expense` |
-| `transaction_date` | yes | For example `2026-09-21` |
-| `category` | yes | Matched to your categories ignoring upper/lower case |
-| `description`, `merchant`, `payment_method` | no | |
+You can describe your file in any of these ways:
 
-Other common names (`date`, `type`, `narration`, `notes`) are recognised too. See [`samples/sample_transactions.csv`](samples/sample_transactions.csv) for an example.
+- **Amount + Type columns**: `amount` plus a column saying `income` / `expense`.
+- **Debit and Credit columns**: typical bank statements. A row with a debit is an expense, a row with a credit is income.
+- **Signed amount**: one amount column where negative means expense; choose *Sign of amount* for the type.
+
+The date is required. Category, description, merchant and payment method are optional (rows without a category are saved as uncategorised). See [`samples/sample_transactions.csv`](samples/sample_transactions.csv) for an example.
 
 - If any row is invalid, **nothing is imported** and you get the row numbers and the reasons.
 - Rows that are already saved (same date, amount, type, description and merchant) are **skipped**, so importing the same statement twice is safe.
-- Dates like `03/04/2026` are read as month first by default; use the API option `day_first=true` for day first.
+- Tick *Dates are day first* for dates such as `31/01/2026`; SmartSpend pre-ticks it when the file makes that obvious.
 - Files up to 5 MB and 10,000 rows are accepted.
+
+For scripts: `POST /import/csv/preview` shows the guess without saving anything, and `POST /import/csv?mapping={"transaction_date":"Txn Date",...}` imports with an explicit mapping.
+
+## Recurring transactions
+
+When you add or edit a transaction, set **Repeats** to weekly, monthly or yearly. SmartSpend then creates the future copies by itself when you log in or open the dashboard (and `POST /transactions/recurring/run`). Things worth knowing:
+
+- Choosing a start date in the past does **not** back-fill old copies; only dates from today on are generated.
+- Copies are normal transactions, so you can edit or delete one without affecting the others. A deleted copy is not recreated.
+- Monthly repeats on the 31st land on the last day of shorter months and return to the 31st afterwards.
+- To stop, edit the original and set **Repeats** back to *Does not repeat*.
 
 ## Running the tests
 
@@ -112,6 +122,8 @@ samples/               example CSV file
 - Set `CORS_ORIGINS` to your real website address instead of `*`.
 - Serve it over HTTPS (for example behind Nginx or Caddy). Login tokens are kept in the browser's `localStorage`.
 - The login limiter keeps its counts in memory, so with several server workers each one counts separately. For a larger deployment replace it with a shared store such as Redis.
+- Every response carries basic security headers (no MIME sniffing, no framing, strict referrer policy). Add `Strict-Transport-Security` and a Content-Security-Policy at your HTTPS proxy once you know which CDNs you use.
+- After pulling an update run `alembic upgrade head` (the recurring feature adds three optional columns; existing data is untouched).
 - A forecast needs at least 12 days of expense history.
 
 ## License
