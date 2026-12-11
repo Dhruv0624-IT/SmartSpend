@@ -53,6 +53,26 @@ app.add_middleware(
     expose_headers=["X-Total-Count", "Content-Disposition"],
 )
 
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    """Standard browser protections, added to every response."""
+
+    response = await call_next(request)
+
+    # The browser must trust the declared content type (no guessing).
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    # Nobody else can show SmartSpend inside their own page (clickjacking).
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    # Do not tell other sites which page you came from.
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    # The app never needs these browser features.
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+
+    return response
+
+
 app.include_router(transaction_router)
 app.include_router(auth_router)
 app.include_router(category_router)

@@ -98,3 +98,16 @@ def test_cors_exposes_the_total_count_header(client):
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "*"
+
+
+def test_security_headers_are_sent_on_every_response(client, auth):
+    for response in (
+        client.get("/health"),
+        client.get("/app/login.html"),
+        client.get("/transactions/", headers=auth),
+        client.get("/transactions/", headers={"Authorization": "Bearer nonsense"}),   # an error response
+    ):
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["x-frame-options"] == "DENY"
+        assert response.headers["referrer-policy"] == "same-origin"
+        assert "camera=()" in response.headers["permissions-policy"]
