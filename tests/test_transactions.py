@@ -138,3 +138,66 @@ def test_invalid_sort_option_is_rejected(client, auth):
     response = client.get("/transactions/", params={"sort_by": "password"}, headers=auth)
 
     assert response.status_code == 422
+
+
+def test_summary_covers_every_matching_row_not_just_one_page(client, auth):
+    seed(client, auth)
+
+    everything = client.get("/transactions/summary", headers=auth).json()
+    assert everything == {
+        "total_income": 50000.0,
+        "total_expenses": 12340.0,
+        "current_balance": 37660.0,
+        "transaction_count": 4,
+    }
+
+    # The page of rows is smaller, the totals are not.
+    page = client.get("/transactions/", params={"limit": 1}, headers=auth)
+    assert len(page.json()) == 1
+    assert page.headers["X-Total-Count"] == "4"
+
+
+def test_summary_respects_the_same_filters_as_the_list(client, auth):
+    food, _ = seed(client, auth)
+
+    january = client.get(
+        "/transactions/summary",
+        params={"start_date": "2026-01-01", "end_date": "2026-01-31"},
+        headers=auth,
+    ).json()
+    assert (january["total_expenses"], january["total_income"], january["transaction_count"]) == (12250.0, 50000.0, 3)
+
+    only_food = client.get("/transactions/summary", params={"category_id": food}, headers=auth).json()
+    assert (only_food["total_expenses"], only_food["total_income"]) == (340.0, 0.0)
+
+    searched = client.get("/transactions/summary", params={"search": "tea"}, headers=auth).json()
+    assert searched["transaction_count"] == 1
+
+
+def test_summary_is_per_user_and_works_when_empty(client, auth, other_auth):
+    seed(client, auth)
+
+    assert client.get("/transactions/summary", headers=other_auth).json() == {
+        "total_income": 0.0,
+        "total_expenses": 0.0,
+        "current_balance": 0.0,
+        "transaction_count": 0,
+    }
+
+
+def test_paging_walks_through_every_row_exactly_once(client, auth):
+    for day in range(1, 8):
+        add_transaction(client, auth, description=f"Row {day}", transaction_date=f"2026-01-{day:02d}")
+
+    seen = []
+
+    for offset in range(0, 7, 3):
+        page = client.get("/transactions/", params={"limit": 3, "offset": offset}, headers=auth).json()
+        seen += [t["description"] for t in page]
+
+    assert seen == [f"Row {day}" for day in range(7, 0, -1)]
+
+
+def test_summary_route_is_not_mistaken_for_a_transaction_id(client, auth):
+    assert client.get("/transactions/summary", headers=auth).status_code == 200
+    assert client.get("/transactions/999999", headers=auth).status_code == 404

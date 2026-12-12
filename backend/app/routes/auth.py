@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -23,6 +25,9 @@ from backend.app.security import (
 from backend.app.dependencies import get_current_user
 from backend.app.rate_limit import login_limiter
 from backend.app.services.defaults import create_default_categories
+from backend.app.services.recurring import generate_due_transactions
+
+logger = logging.getLogger("smartspend.auth")
 
 
 router = APIRouter(
@@ -128,6 +133,16 @@ def login_user(
         )
 
     login_limiter.reset(limiter_key)
+
+    # Create any repeating transactions (rent, subscriptions ...) that came
+    # due since the last visit. A problem here must never block the login.
+    try:
+        generate_due_transactions(db, user.id)
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        logger.exception("Could not create recurring transactions for user %s", user.id)
 
     access_token = create_access_token(
         data={

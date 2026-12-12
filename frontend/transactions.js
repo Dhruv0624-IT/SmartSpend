@@ -22,7 +22,7 @@ async function loadTransactions() {
 
         const response =
             await fetch(
-                `${API_URL}/transactions/${buildTransactionQuery()}`,
+                `${API_URL}/transactions/${buildTransactionListQuery()}`,
                 {
                     method: "GET",
 
@@ -58,6 +58,18 @@ async function loadTransactions() {
         const transactions =
             await response.json();
 
+        totalMatches =
+            Number(response.headers.get("X-Total-Count")) ||
+            transactions.length;
+
+        // A page can disappear (rows deleted, filter changed): go back to the last one
+        if (transactions.length === 0 && totalMatches > 0 && currentPage > 0) {
+
+            currentPage = lastPageIndex();
+
+            return loadTransactions();
+        }
+
 
         console.log(
             "Transactions:",
@@ -84,14 +96,16 @@ async function loadTransactions() {
 
 
         // Update summary
-        updateTransactionSummary(
-            transactions
+        refreshTransactionSummary();
+
+        updatePager(
+            transactions.length
         );
 
 
         // Tell the user when a filter is limiting what they see
         updateFilterResultCount(
-            transactions.length
+            totalMatches
         );
 
     }
@@ -380,7 +394,7 @@ function displayTransactions(
                 <td>
                     ${escapeHTML(
                         transaction.description || "-"
-                    )}
+                    )}${recurringBadge(transaction)}
                 </td>
 
 
@@ -449,80 +463,35 @@ function displayTransactions(
 // TRANSACTION SUMMARY
 // ========================================
 
-function updateTransactionSummary(
-    transactions
-) {
+function recurringBadge(transaction) {
 
-    let totalIncome = 0;
+    if (transaction.recurring_parent_id) {
+        return ' <span class="recurring-badge" title="Created automatically">↻ auto</span>';
+    }
 
-    let totalExpenses = 0;
+    if (transaction.recurrence) {
 
+        const label =
+            transaction.recurrence.charAt(0).toUpperCase() +
+            transaction.recurrence.slice(1);
 
-    transactions.forEach(
-        transaction => {
+        return ` <span class="recurring-badge">↻ ${escapeHTML(label)}</span>`;
+    }
 
-            const amount =
-                Number(
-                    transaction.amount
-                );
+    return "";
+}
 
+function resetRecurrenceState(form) {
 
-            if (
-                transaction.transaction_type ===
-                "income"
-            ) {
+    delete form.dataset.originalRecurrence;
+    delete form.dataset.originalIsRecurring;
 
-                totalIncome += amount;
+    const select = document.getElementById("transactionRecurrence");
 
-            }
-
-
-            else if (
-                transaction.transaction_type ===
-                "expense"
-            ) {
-
-                totalExpenses += amount;
-
-            }
-
-        }
-    );
-
-
-    const balance =
-        totalIncome -
-        totalExpenses;
-
-
-    document.getElementById(
-        "transaction-total"
-    ).textContent =
-        transactions.length;
-
-
-    document.getElementById(
-        "transaction-income"
-    ).textContent =
-        formatCurrency(
-            totalIncome
-        );
-
-
-    document.getElementById(
-        "transaction-expenses"
-    ).textContent =
-        formatCurrency(
-            totalExpenses
-        );
-
-
-    document.getElementById(
-        "transaction-balance"
-    ).textContent =
-        formatCurrency(
-            balance
-        );
+    if (select) {
+        select.disabled = false;
+        select.value = "";
+    }
 }
 
 
@@ -618,10 +587,20 @@ async function addTransaction(
             null,
 
 
-        is_recurring:
-            false
+        recurrence:
+            document.getElementById(
+                "transactionRecurrence"
+            ).value || null
 
     };
+
+    // Keep the "recurring" flag as it was unless the Repeats choice changed it
+    transactionData.is_recurring =
+        transactionData.recurrence
+            ? true
+            : (form.dataset.originalRecurrence
+                ? false
+                : form.dataset.originalIsRecurring === "true");
 
 
     const message =
@@ -737,6 +716,7 @@ async function addTransaction(
 
 
             form.reset();
+            resetRecurrenceState(form);
 
 
             updateCategoryRequirement();
@@ -857,6 +837,7 @@ async function addTransaction(
 
 
         form.reset();
+            resetRecurrenceState(form);
 
 
         updateCategoryRequirement();
@@ -1047,6 +1028,22 @@ async function editTransaction(
 
         form.dataset.editingId =
             transactionId;
+
+        form.dataset.originalRecurrence =
+            transaction.recurrence || "";
+
+        form.dataset.originalIsRecurring =
+            String(Boolean(transaction.is_recurring));
+
+        const repeatsSelect =
+            document.getElementById("transactionRecurrence");
+
+        repeatsSelect.value =
+            transaction.recurrence || "";
+
+        // Copies made automatically cannot be given their own schedule
+        repeatsSelect.disabled =
+            Boolean(transaction.recurring_parent_id);
 
 
         // Update category requirement
@@ -1356,6 +1353,7 @@ document.addEventListener(
 
                 // Reset form
                 form.reset();
+            resetRecurrenceState(form);
 
 
                 // Reset modal title

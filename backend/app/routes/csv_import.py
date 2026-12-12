@@ -1,4 +1,5 @@
 import io
+import json
 import re
 from collections import Counter
 
@@ -10,6 +11,14 @@ from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.dependencies import get_current_user
 from backend.app.models import User, Transaction, Category
+from backend.app.services.csv_columns import (
+    FIELDS,
+    SIGN_OF_AMOUNT,
+    apply_mapping,
+    clean_columns,
+    detect_mapping,
+    guess_day_first,
+)
 
 
 router = APIRouter(
@@ -22,27 +31,14 @@ MAX_FILE_BYTES = 5 * 1024 * 1024   # 5 MB
 MAX_ROWS = 10_000
 MAX_ERRORS_REPORTED = 50
 MAX_AMOUNT = 9_999_999_999.99      # fits the Numeric(12, 2) database column
-
-REQUIRED_COLUMNS = [
-    "amount",
-    "transaction_type",
-    "transaction_date",
-    "category",
-]
-
-# Other names commonly used in exported bank / app statements.
-COLUMN_ALIASES = {
-    "date": "transaction_date",
-    "type": "transaction_type",
-    "payment method": "payment_method",
-    "payment_mode": "payment_method",
-    "narration": "description",
-    "note": "description",
-    "notes": "description",
-}
+PREVIEW_ROWS = 5
 
 ALLOWED_TYPES = {"income", "expense"}
 
+
+# ---------------------------------------------------------------------
+# Reading the file
+# ---------------------------------------------------------------------
 
 def _clean(value) -> str | None:
     """Stripped text, or None for empty cells."""
@@ -64,18 +60,77 @@ def _decode(contents: bytes) -> str:
         return contents.decode("cp1252", errors="replace")
 
 
-def _parse_amount(raw: str | None) -> float:
-    if raw is None:
-        raise ValueError("amount is missing")
+async def _read_upload(file: UploadFile) -> pd.DataFrame:
+    """Check the upload and read it into a table of text cells."""
 
-    # Allow things like "₹1,250.50" or "Rs. 800".
-    cleaned = re.sub(r"[^\d.\-]", "", raw)
+    if not file.filename or not file.filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=400,
+            detail="Only CSV files are allowed"
+        )
+
+    contents = await file.read(MAX_FILE_BYTES + 1)
+
+    if len(contents) > MAX_FILE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File is too large (maximum {MAX_FILE_BYTES // (1024 * 1024)} MB)"
+        )
 
     try:
-        amount = round(float(cleaned), 2)
-    except ValueError:
-        raise ValueError(f"amount '{raw}' is not a number")
+        df = pd.read_csv(
+            io.StringIO(_decode(contents)),
+            dtype=str,
+            keep_default_na=False,
+        )
 
+    except Exception as error:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unable to read CSV file: {error}"
+        )
+
+    df = clean_columns(df)
+    df.columns = [str(name).strip() for name in df.columns]
+
+    if df.empty:
+        raise HTTPException(
+            status_code=400,
+            detail="The CSV file has no rows"
+        )
+
+    if len(df) > MAX_ROWS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Too many rows ({len(df)}). Please import at most {MAX_ROWS} at a time."
+        )
+
+    return df
+
+
+# ---------------------------------------------------------------------
+# Reading single cells
+# ---------------------------------------------------------------------
+
+def _parse_number(raw: str | None) -> float | None:
+    """A number from text like "₹1,250.50" or "Rs. 800"; None when empty."""
+
+    if raw is None:
+        return None
+
+    cleaned = re.sub(r"[^\d.\-]", "", raw)
+
+    if cleaned in ("", "-", ".", "-."):
+        return None
+
+    try:
+        return round(float(cleaned), 2)
+
+    except ValueError:
+        raise ValueError(f"'{raw}' is not a number")
+
+
+def _check_amount(amount: float) -> float:
     if amount <= 0:
         raise ValueError("amount must be greater than 0")
 
@@ -97,6 +152,45 @@ def _parse_date(raw: str | None, day_first: bool):
     return parsed.to_pydatetime()
 
 
+def _read_amount_and_type(record: dict, has_split: bool, sign_of_amount: bool):
+    """(amount, "income"/"expense") for one row, whichever way the file stores them."""
+
+    # Separate Debit / Credit columns (typical bank statement).
+    if has_split:
+        debit = _parse_number(_clean(record.get("debit")))
+        credit = _parse_number(_clean(record.get("credit")))
+
+        debit = abs(debit) if debit else None
+        credit = abs(credit) if credit else None
+
+        if debit and credit:
+            raise ValueError("both debit and credit have a value")
+
+        if debit:
+            return _check_amount(debit), "expense"
+
+        if credit:
+            return _check_amount(credit), "income"
+
+        raise ValueError("no debit or credit amount")
+
+    amount = _parse_number(_clean(record.get("amount")))
+
+    if amount is None:
+        raise ValueError("amount is missing")
+
+    # One signed amount: negative means money going out.
+    if sign_of_amount:
+        return _check_amount(abs(amount)), ("expense" if amount < 0 else "income")
+
+    transaction_type = (_clean(record.get("transaction_type")) or "").lower()
+
+    if transaction_type not in ALLOWED_TYPES:
+        raise ValueError("transaction_type must be 'income' or 'expense'")
+
+    return _check_amount(amount), transaction_type
+
+
 def _duplicate_key(when, amount, transaction_type, description, merchant):
     """What makes two transactions "the same" when checking for duplicates."""
 
@@ -108,6 +202,97 @@ def _duplicate_key(when, amount, transaction_type, description, merchant):
         (merchant or "").strip().lower(),
     )
 
+
+def _parse_mapping(text: str | None) -> dict | None:
+    if not text:
+        return None
+
+    try:
+        mapping = json.loads(text)
+
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=400,
+            detail="mapping must be valid JSON, e.g. {\"transaction_date\": \"Txn Date\"}"
+        )
+
+    if not isinstance(mapping, dict) or not all(
+        isinstance(key, str) and (value is None or isinstance(value, str))
+        for key, value in mapping.items()
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="mapping must be an object of field names to column names (or null)"
+        )
+
+    return mapping
+
+
+def _missing_columns(columns, sign_of_amount: bool) -> list[str]:
+    """Required fields that the file does not provide."""
+
+    columns = set(columns)
+    has_split = "debit" in columns or "credit" in columns
+    missing = []
+
+    if "transaction_date" not in columns:
+        missing.append("transaction_date")
+
+    if "amount" not in columns and not has_split:
+        missing.append("amount")
+
+    if (
+        "transaction_type" not in columns
+        and not has_split
+        and not sign_of_amount
+    ):
+        missing.append("transaction_type")
+
+    return missing
+
+
+# ---------------------------------------------------------------------
+# Preview: what is in the file and how SmartSpend would read it
+# ---------------------------------------------------------------------
+
+@router.post("/csv/preview")
+async def preview_csv(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user)
+):
+    """Look at a file before importing it. Saves nothing.
+
+    Returns the column names, the first rows, and SmartSpend's guess of which
+    column is the date, the amount and so on, so the page can let you correct
+    the guess.
+    """
+
+    df = await _read_upload(file)
+
+    columns = list(df.columns)
+    suggested = detect_mapping(columns)
+
+    date_column = suggested.get("transaction_date")
+
+    return {
+        "filename": file.filename,
+        "total_rows": len(df),
+        "columns": columns,
+        "sample_rows": [
+            {name: (_clean(value) or "")[:80] for name, value in row.items()}
+            for row in df.head(PREVIEW_ROWS).to_dict("records")
+        ],
+        "fields": FIELDS,
+        "suggested_mapping": suggested,
+        "day_first_suggested": (
+            guess_day_first(df[date_column]) if date_column else False
+        ),
+    }
+
+
+# ---------------------------------------------------------------------
+# Import
+# ---------------------------------------------------------------------
 
 @router.post("/csv")
 async def import_csv(
@@ -124,54 +309,34 @@ async def import_csv(
         default=False,
         description="Read dates like 03/04/2026 as 3 April (day first) instead of March 4"
     ),
+    mapping: str | None = Query(
+        default=None,
+        description=(
+            "Optional JSON that says which column is which, for example "
+            "{\"transaction_date\": \"Txn Date\", \"debit\": \"Withdrawal Amt.\", "
+            "\"credit\": \"Deposit Amt.\"}. Fields you leave out are detected "
+            "automatically. Use \"__sign__\" for transaction_type when the "
+            "sign of the amount tells income from expense."
+        )
+    ),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(
-            status_code=400,
-            detail="Only CSV files are allowed"
-        )
-
-    contents = await file.read(MAX_FILE_BYTES + 1)
-
-    if len(contents) > MAX_FILE_BYTES:
-        raise HTTPException(
-            status_code=413,
-            detail=f"File is too large (maximum {MAX_FILE_BYTES // (1024 * 1024)} MB)"
-        )
+    df = await _read_upload(file)
 
     # ---------------------------------------------------------
-    # Read the file
+    # Decide which column is which
     # ---------------------------------------------------------
 
     try:
-        df = pd.read_csv(
-            io.StringIO(_decode(contents)),
-            dtype=str,
-            keep_default_na=False,
+        df, used_mapping, sign_of_amount = apply_mapping(
+            df, _parse_mapping(mapping)
         )
 
-    except Exception as error:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Unable to read CSV file: {error}"
-        )
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
-    # Remove unwanted index columns and tidy the column names
-    df = df.loc[
-        :,
-        ~df.columns.astype(str).str.lower().str.startswith("unnamed")
-    ]
-
-    df.columns = [
-        COLUMN_ALIASES.get(name.strip().lower(), name.strip().lower())
-        for name in df.columns.astype(str)
-    ]
-
-    missing_columns = [
-        column for column in REQUIRED_COLUMNS if column not in df.columns
-    ]
+    missing_columns = _missing_columns(df.columns, sign_of_amount)
 
     if missing_columns:
         raise HTTPException(
@@ -179,21 +344,11 @@ async def import_csv(
             detail={
                 "message": "Missing required columns",
                 "missing_columns": missing_columns,
-                "detected_columns": list(df.columns)
+                "detected_columns": [c for c in used_mapping.values() if c],
             }
         )
 
-    if df.empty:
-        raise HTTPException(
-            status_code=400,
-            detail="The CSV file has no rows"
-        )
-
-    if len(df) > MAX_ROWS:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Too many rows ({len(df)}). Please import at most {MAX_ROWS} at a time."
-        )
+    has_split = "debit" in df.columns or "credit" in df.columns
 
     # ---------------------------------------------------------
     # Validate every row, remembering the row number for errors
@@ -206,14 +361,13 @@ async def import_csv(
         file_row = position + 2   # +1 for the header, +1 because files start at row 1
 
         try:
-            transaction_type = (_clean(record.get("transaction_type")) or "").lower()
-
-            if transaction_type not in ALLOWED_TYPES:
-                raise ValueError("transaction_type must be 'income' or 'expense'")
+            amount, transaction_type = _read_amount_and_type(
+                record, has_split, sign_of_amount
+            )
 
             parsed_rows.append(
                 {
-                    "amount": _parse_amount(_clean(record.get("amount"))),
+                    "amount": amount,
                     "transaction_type": transaction_type,
                     "transaction_date": _parse_date(
                         _clean(record.get("transaction_date")), day_first
