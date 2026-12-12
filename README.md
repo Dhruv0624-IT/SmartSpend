@@ -120,7 +120,7 @@ samples/               example CSV file
 
 - Use a long random `SECRET_KEY` and never commit your `.env`.
 - Set `CORS_ORIGINS` to your real website address instead of `*`.
-- Serve it over HTTPS (for example behind Nginx or Caddy). Login tokens are kept in the browser's `localStorage`.
+- Serve it over HTTPS (for example behind Nginx or Caddy). The login token is kept in the browser's `sessionStorage`, so closing the browser logs you out.
 - The login limiter keeps its counts in memory, so with several server workers each one counts separately. For a larger deployment replace it with a shared store such as Redis.
 - Every response carries basic security headers (no MIME sniffing, no framing, strict referrer policy). Add `Strict-Transport-Security` and a Content-Security-Policy at your HTTPS proxy once you know which CDNs you use.
 - After pulling an update run `alembic upgrade head` (the recurring feature adds three optional columns; existing data is untouched).
@@ -128,4 +128,4 @@ samples/               example CSV file
 
 ## License
 
-Add a license file if you want others to be able to reuse the code.
+Released under the [MIT License](LICENSE).

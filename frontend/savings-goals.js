@@ -5,7 +5,7 @@
 ========================= */
 
 function getToken() {
-    return localStorage.getItem("smartspend_token");
+    return sessionStorage.getItem("smartspend_token");
 }
 
 
@@ -848,7 +848,7 @@ function convertToDateTimeLocal(
 
 function logout() {
 
-    localStorage.removeItem(
+    sessionStorage.removeItem(
         "smartspend_token"
     );
 

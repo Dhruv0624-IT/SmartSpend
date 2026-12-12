@@ -7,7 +7,7 @@
 async function loadTransactions() {
 
     const token =
-        localStorage.getItem("smartspend_token");
+        sessionStorage.getItem("smartspend_token");
 
 
     if (!token) {
@@ -36,7 +36,7 @@ async function loadTransactions() {
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 
@@ -143,7 +143,7 @@ async function loadTransactions() {
 async function loadCategories() {
 
     const token =
-        localStorage.getItem(
+        sessionStorage.getItem(
             "smartspend_token"
         );
 
@@ -166,7 +166,7 @@ async function loadCategories() {
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 
@@ -507,7 +507,7 @@ async function addTransaction(
 
 
     const token =
-        localStorage.getItem(
+        sessionStorage.getItem(
             "smartspend_token"
         );
 
@@ -653,7 +653,7 @@ async function addTransaction(
 
             if (response.status === 401) {
 
-                localStorage.removeItem(
+                sessionStorage.removeItem(
                     "smartspend_token"
                 );
 
@@ -780,7 +780,7 @@ async function addTransaction(
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 
@@ -883,7 +883,7 @@ async function editTransaction(
 ) {
 
     const token =
-        localStorage.getItem(
+        sessionStorage.getItem(
             "smartspend_token"
         );
 
@@ -915,7 +915,7 @@ async function editTransaction(
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 
@@ -1101,7 +1101,7 @@ async function deleteTransaction(
 ) {
 
     const token =
-        localStorage.getItem(
+        sessionStorage.getItem(
             "smartspend_token"
         );
 
@@ -1144,7 +1144,7 @@ async function deleteTransaction(
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 

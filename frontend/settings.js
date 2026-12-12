@@ -2,7 +2,7 @@ const API_BASE = API_URL;   // defined in config.js
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const token = localStorage.getItem("smartspend_token");
+    const token = sessionStorage.getItem("smartspend_token");
 
     // Settings page requires authentication
     if (!token) {
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (response.status === 401) {
 
-                localStorage.removeItem(
+                sessionStorage.removeItem(
                     "smartspend_token"
                 );
 
@@ -164,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (response.status === 401) {
 
-                    localStorage.removeItem(
+                    sessionStorage.removeItem(
                         "smartspend_token"
                     );
 
@@ -305,7 +305,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (response.status === 401) {
 
-                    localStorage.removeItem(
+                    sessionStorage.removeItem(
                         "smartspend_token"
                     );
 
@@ -371,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 event.preventDefault();
 
-                localStorage.removeItem(
+                sessionStorage.removeItem(
                     "smartspend_token"
                 );
 
