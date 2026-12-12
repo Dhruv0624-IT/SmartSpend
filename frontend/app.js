@@ -22,7 +22,7 @@ function formatCurrency(value) {
 async function loadDashboard() {
 
     const token =
-        localStorage.getItem("smartspend_token");
+        sessionStorage.getItem("smartspend_token");
 
 
     // ----------------------------------------------
@@ -71,7 +71,7 @@ async function loadDashboard() {
 
         if (response.status === 401) {
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 
@@ -738,7 +738,7 @@ if (logoutLink) {
             event.preventDefault();
 
 
-            localStorage.removeItem(
+            sessionStorage.removeItem(
                 "smartspend_token"
             );
 

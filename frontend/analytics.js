@@ -1,5 +1,5 @@
 
-const token = localStorage.getItem("smartspend_token");
+const token = sessionStorage.getItem("smartspend_token");
 
 
 // ==================================================
@@ -29,7 +29,7 @@ async function apiRequest(endpoint) {
 
     if (response.status === 401) {
 
-        localStorage.removeItem("smartspend_token");
+        sessionStorage.removeItem("smartspend_token");
 
         window.location.href = "login.html";
 
@@ -762,7 +762,7 @@ async function loadRecurringExpenses() {
 
 function logout() {
 
-    localStorage.removeItem(
+    sessionStorage.removeItem(
         "smartspend_token"
     );
 
