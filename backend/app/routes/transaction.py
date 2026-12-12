@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
@@ -10,12 +10,41 @@ from backend.app.schemas.transaction import (
     TransactionUpdate,
 )
 from backend.app.dependencies import get_current_user
+from backend.app.services.transactions import (
+    TransactionFilters,
+    apply_filters,
+    apply_sorting,
+)
 
 
 router = APIRouter(
     prefix="/transactions",
     tags=["Transactions"]
 )
+
+
+def _ensure_category_belongs_to_user(
+    db: Session,
+    category_id: int | None,
+    user_id: int
+) -> None:
+    """Raise 404 if the category does not exist or belongs to someone else."""
+
+    if category_id is None:
+        return
+
+    category = db.scalar(
+        select(Category).where(
+            Category.id == category_id,
+            Category.user_id == user_id
+        )
+    )
+
+    if not category:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Category not found"
+        )
 
 
 @router.post(
@@ -28,20 +57,11 @@ def create_transaction(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Check category belongs to the current user
-    if transaction_data.category_id is not None:
-        category = db.scalar(
-            select(Category).where(
-                Category.id == transaction_data.category_id,
-                Category.user_id == current_user.id
-            )
-        )
-
-        if not category:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Category not found"
-            )
+    _ensure_category_belongs_to_user(
+        db,
+        transaction_data.category_id,
+        current_user.id
+    )
 
     new_transaction = Transaction(
         user_id=current_user.id,
@@ -67,16 +87,43 @@ def create_transaction(
     response_model=list[TransactionResponse]
 )
 def get_transactions(
+    response: Response,
+    filters: TransactionFilters = Depends(),
+    limit: int | None = Query(
+        default=None,
+        ge=1,
+        le=1000,
+        description="Maximum number of rows to return (default: all)"
+    ),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    transactions = db.scalars(
-        select(Transaction)
-        .where(Transaction.user_id == current_user.id)
-        .order_by(Transaction.transaction_date.desc())
-    ).all()
+    """List the user's transactions.
 
-    return transactions
+    Supports filtering (type, category, dates, text search, payment method,
+    amount range), sorting and paging. Without any parameters it behaves
+    as before and returns every transaction, newest first. The total number
+    of rows matching the filters is sent in the ``X-Total-Count`` header.
+    """
+
+    base = apply_filters(
+        select(Transaction).where(Transaction.user_id == current_user.id),
+        filters
+    )
+
+    total = db.scalar(
+        select(func.count()).select_from(base.order_by(None).subquery())
+    )
+
+    stmt = apply_sorting(base, filters).offset(offset)
+
+    if limit is not None:
+        stmt = stmt.limit(limit)
+
+    response.headers["X-Total-Count"] = str(total)
+
+    return db.scalars(stmt).all()
 
 
 @router.get(
@@ -127,20 +174,11 @@ def update_transaction(
             detail="Transaction not found"
         )
 
-    # Check new category belongs to current user
-    if transaction_data.category_id is not None:
-        category = db.scalar(
-            select(Category).where(
-                Category.id == transaction_data.category_id,
-                Category.user_id == current_user.id
-            )
-        )
-
-        if not category:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Category not found"
-            )
+    _ensure_category_belongs_to_user(
+        db,
+        transaction_data.category_id,
+        current_user.id
+    )
 
     update_data = transaction_data.model_dump(
         exclude_unset=True
@@ -181,4 +219,3 @@ def delete_transaction(
     db.commit()
 
     return None
-    

@@ -46,7 +46,7 @@
 
         <div class="sidebar-bottom">
 
-            <a href="#">
+            <a href="settings.html">
                 Settings
             </a>
 
@@ -168,9 +168,72 @@
 
                 <h2>
                     All Transactions
+                    <span id="filter-result-count" class="muted"></span>
                 </h2>
 
+                <div class="toolbar-actions">
+
+                    <button type="button" class="tool-button" id="exportCsvButton">
+                        Export CSV
+                    </button>
+
+                    <button type="button" class="tool-button" id="importCsvButton">
+                        Import CSV
+                    </button>
+
+                    <input type="file" id="importCsvFile" accept=".csv,text/csv" hidden>
+
+                </div>
+
             </div>
+
+
+            <p id="import-message" class="form-message" role="status"></p>
+
+
+            <!-- Search and filters -->
+            <form class="filter-bar" id="filterForm" autocomplete="off">
+
+                <input
+                    type="search"
+                    id="filterSearch"
+                    placeholder="Search description or merchant"
+                    maxlength="100"
+                    aria-label="Search transactions"
+                >
+
+                <select id="filterType" aria-label="Type">
+                    <option value="">All types</option>
+                    <option value="expense">Expenses</option>
+                    <option value="income">Income</option>
+                </select>
+
+                <select id="filterCategory" aria-label="Category">
+                    <option value="">All categories</option>
+                </select>
+
+                <label class="filter-date">
+                    From
+                    <input type="date" id="filterStart">
+                </label>
+
+                <label class="filter-date">
+                    To
+                    <input type="date" id="filterEnd">
+                </label>
+
+                <select id="filterSort" aria-label="Sort by">
+                    <option value="date:desc">Newest first</option>
+                    <option value="date:asc">Oldest first</option>
+                    <option value="amount:desc">Highest amount</option>
+                    <option value="amount:asc">Lowest amount</option>
+                </select>
+
+                <button type="button" class="tool-button" id="clearFilters">
+                    Clear
+                </button>
+
+            </form>
 
 
             <div class="table-wrapper">
@@ -433,6 +496,9 @@
     </div>
 
 
+    <script src="config.js"></script>
+    <script src="utils.js"></script>
+    <script src="transactions-tools.js"></script>
     <script src="transactions.js"></script>
 
 </body>

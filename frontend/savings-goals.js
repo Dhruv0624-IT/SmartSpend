@@ -1,4 +1,3 @@
-const API_URL = "http://127.0.0.1:8000";
 
 
 /* =========================
@@ -840,38 +839,6 @@ function convertToDateTimeLocal(
 
 
     return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-
-/* =========================
-   HTML ESCAPE
-========================= */
-
-function escapeHtml(value) {
-
-    return String(
-        value ?? ""
-    )
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-        .replace(
-            /</g,
-            "&lt;"
-        )
-        .replace(
-            />/g,
-            "&gt;"
-        )
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-        .replace(
-            /'/g,
-            "&#039;"
-        );
 }
 
 

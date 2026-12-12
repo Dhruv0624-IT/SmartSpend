@@ -432,10 +432,17 @@ def generate_forecast(
 
     if len(data) < 5:
 
+        # The first 7 days are used up building the "last week" features,
+        # so the model needs at least 12 days of history in total.
+        first_day = pd.to_datetime(df["transaction_date"]).min()
+        last_day = pd.to_datetime(df["transaction_date"]).max()
+        days_of_history = (last_day.normalize() - first_day.normalize()).days + 1
+
         raise ValueError(
-            "Not enough historical expense data for "
-            "time-series forecasting. Please add more "
-            "transaction history."
+            "Not enough historical expense data for time-series "
+            f"forecasting. You have {days_of_history} day(s) of expense "
+            "history; at least 12 days are needed. Please add more "
+            "transactions or import your past statements."
         )
 
     # ========================================================

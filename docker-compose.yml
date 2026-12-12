@@ -1,0 +1,43 @@
+# Starts SmartSpend and its PostgreSQL database with one command:
+#
+#     docker compose up --build
+#
+# Then open http://localhost:8000/app/
+#
+# Before the first run create a .env file (see .env.example) that contains at least:
+#     SECRET_KEY=...
+#     POSTGRES_PASSWORD=...
+
+services:
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smartspend
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file}
+      POSTGRES_DB: smartspend
+    volumes:
+      - smartspend_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartspend -d smartspend"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://smartspend:${POSTGRES_PASSWORD}@db:5432/smartspend
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in your .env file}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+    ports:
+      - "8000:8000"
+
+volumes:
+  smartspend_data:

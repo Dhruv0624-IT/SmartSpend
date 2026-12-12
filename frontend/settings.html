@@ -217,6 +217,56 @@
         </section>
 
 
+        <!-- Categories -->
+        <section class="panel">
+
+            <div class="panel-header">
+                <h2>Categories</h2>
+
+                <button type="button" class="tool-button" id="addDefaultCategories">
+                    Add standard categories
+                </button>
+            </div>
+
+            <form id="category-form" class="category-form">
+
+                <input
+                    type="text"
+                    id="categoryName"
+                    placeholder="New category name"
+                    minlength="2"
+                    maxlength="100"
+                    required
+                    aria-label="Category name"
+                >
+
+                <select id="categoryType" aria-label="Category type">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+
+                <input
+                    type="text"
+                    id="categoryIcon"
+                    placeholder="Icon (optional)"
+                    maxlength="8"
+                    aria-label="Category icon"
+                    class="category-icon-input"
+                >
+
+                <button type="submit" class="add-button">Add</button>
+
+            </form>
+
+            <p id="category-message" class="form-message" role="status"></p>
+
+            <div id="category-manager-list" class="category-manager-list">
+                <p>Loading...</p>
+            </div>
+
+        </section>
+
+
         <!-- Account Information -->
         <section class="panel">
 
@@ -264,7 +314,10 @@
     </main>
 
 
+    <script src="config.js"></script>
+    <script src="utils.js"></script>
     <script src="settings.js"></script>
+    <script src="settings-categories.js"></script>
 
 </body>
 </html>

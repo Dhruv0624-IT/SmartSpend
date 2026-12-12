@@ -1,4 +1,3 @@
-const API_URL = "http://127.0.0.1:8000";
 
 
 // ======================================================
@@ -13,25 +12,6 @@ function formatCurrency(value) {
         maximumFractionDigits: 0
     }).format(value || 0);
 
-}
-
-
-// ======================================================
-// Escape HTML
-// ======================================================
-
-function escapeHTML(value) {
-
-    if (value === null || value === undefined) {
-        return "";
-    }
-
-    return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
 }
 
 
@@ -182,6 +162,19 @@ async function loadDashboard() {
 
 
         // ==================================================
+        // BUDGET ALERTS + THIS MONTH
+        // ==================================================
+
+        displayAlerts(
+            data.alerts || []
+        );
+
+        displayMonthOverview(
+            data.this_month
+        );
+
+
+        // ==================================================
         // CHARTS
         // ==================================================
 
@@ -205,6 +198,107 @@ async function loadDashboard() {
             "budget-list"
         ).innerHTML =
             "<p>Unable to load dashboard data.</p>";
+    }
+}
+
+
+// ======================================================
+// Budget alerts
+// ======================================================
+
+function displayAlerts(alerts) {
+
+    const container =
+        document.getElementById("alert-list");
+
+    if (!container) {
+        return;
+    }
+
+    if (!alerts.length) {
+
+        container.innerHTML = "";
+        container.hidden = true;
+
+        return;
+    }
+
+    container.hidden = false;
+
+    container.innerHTML = alerts.map(alert => `
+        <div class="alert-banner alert-${escapeHtml(alert.status)}">
+            <strong>
+                ${alert.status === "exceeded" ? "Over budget" : "Almost there"}
+            </strong>
+            <span>${escapeHtml(alert.message)}</span>
+        </div>
+    `).join("");
+}
+
+
+// ======================================================
+// This month at a glance
+// ======================================================
+
+function displayMonthOverview(month) {
+
+    const panel =
+        document.getElementById("month-overview");
+
+    if (!panel || !month) {
+        return;
+    }
+
+    const set = (id, text) => {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = text;
+        }
+    };
+
+    set("month-label", month.month);
+    set("month-income", formatCurrency(month.income));
+    set("month-expenses", formatCurrency(month.expenses));
+    set("month-projected", formatCurrency(month.projected_month_end_expenses));
+
+    set(
+        "month-savings-rate",
+        month.savings_rate === null || month.savings_rate === undefined
+            ? "-"
+            : `${month.savings_rate}%`
+    );
+
+    // Compare with last month
+    const change = document.getElementById("month-change");
+
+    if (change) {
+
+        const previous =
+            month.previous_month || {};
+
+        if (
+            month.expense_change_percent === null ||
+            month.expense_change_percent === undefined
+        ) {
+
+            change.textContent =
+                "No spending recorded last month to compare with.";
+
+            change.className = "month-change";
+
+        } else {
+
+            const percent = month.expense_change_percent;
+            const direction = percent > 0 ? "more" : "less";
+
+            change.textContent =
+                `${Math.abs(percent)}% ${direction} than last month ` +
+                `(${formatCurrency(previous.expenses)} in ${previous.month}).`;
+
+            change.className =
+                "month-change " + (percent > 0 ? "worse" : "better");
+        }
     }
 }
 
@@ -310,22 +404,33 @@ function displayBudgets(budgets) {
 
     budgets.forEach(budget => {
 
+        // The API sends budget_name / budget_amount / total_spent.
+        // (The old code read name / amount / spent, so this panel
+        // always showed zero.)
         const name =
             escapeHTML(
-                budget.name || "Budget"
+                budget.budget_name || budget.name || "Budget"
             );
 
 
         const amount =
             Number(
-                budget.amount || 0
+                budget.budget_amount ?? budget.amount ?? 0
             );
 
 
         const spent =
             Number(
-                budget.spent || 0
+                budget.total_spent ?? budget.spent ?? 0
             );
+
+
+        const barClass =
+            budget.status === "exceeded"
+                ? "budget-progress-danger"
+                : budget.status === "warning"
+                    ? "budget-progress-warning"
+                    : "budget-progress-safe";
 
 
         const remaining =
@@ -365,9 +470,9 @@ function displayBudgets(budgets) {
                 </span>
             </div>
 
-            <div class="budget-progress">
+            <div class="budget-progress-bar">
                 <div
-                    class="budget-progress-bar"
+                    class="budget-progress-fill ${barClass}"
                     style="width: ${percentage}%"
                 ></div>
             </div>

@@ -67,6 +67,10 @@
         </header>
 
 
+        <!-- Budget alerts (only shown when a budget is close to its limit) -->
+        <section id="alert-list" class="alert-list" hidden></section>
+
+
         <!-- Summary Cards -->
         <section class="summary-grid">
 
@@ -132,6 +136,42 @@
                 </div>
 
             </div>
+
+        </section>
+
+
+        <!-- This month at a glance -->
+        <section class="panel month-panel" id="month-overview">
+
+            <div class="panel-header">
+                <h2>This Month <span id="month-label" class="muted"></span></h2>
+            </div>
+
+            <div class="month-grid">
+
+                <div>
+                    <span>Income</span>
+                    <strong id="month-income">-</strong>
+                </div>
+
+                <div>
+                    <span>Spent so far</span>
+                    <strong id="month-expenses">-</strong>
+                </div>
+
+                <div>
+                    <span>Projected month-end spending</span>
+                    <strong id="month-projected">-</strong>
+                </div>
+
+                <div>
+                    <span>Savings rate</span>
+                    <strong id="month-savings-rate">-</strong>
+                </div>
+
+            </div>
+
+            <p id="month-change" class="month-change"></p>
 
         </section>
 
@@ -257,6 +297,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Dashboard JavaScript -->
+    <script src="config.js"></script>
+    <script src="utils.js"></script>
     <script src="app.js"></script>
 
 </body>

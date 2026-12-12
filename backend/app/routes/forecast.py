@@ -1,9 +1,13 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.database import get_db
 from backend.app.dependencies import get_current_user
 
+from backend.app.models.category import Category
 from backend.app.models.forecast import Forecast
 from backend.app.models.transaction import Transaction
 
@@ -17,10 +21,37 @@ from backend.app.schemas.forecast import (
 from ml.forecast_model import generate_forecast
 
 
+logger = logging.getLogger("smartspend.forecast")
+
+
 router = APIRouter(
     prefix="/forecasts",
     tags=["Forecasts"]
 )
+
+
+def _ensure_category_belongs_to_user(
+    db: Session,
+    category_id: int | None,
+    user_id: int
+) -> None:
+    """Raise 404 if the category does not exist or belongs to someone else."""
+
+    if category_id is None:
+        return
+
+    category = db.scalar(
+        select(Category).where(
+            Category.id == category_id,
+            Category.user_id == user_id
+        )
+    )
+
+    if not category:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Category not found"
+        )
 
 
 # ============================================================
@@ -97,6 +128,12 @@ def create_forecast(
     current_user=Depends(get_current_user)
 ):
 
+    _ensure_category_belongs_to_user(
+        db,
+        forecast_data.category_id,
+        current_user.id
+    )
+
     forecast = Forecast(
         user_id=current_user.id,
         category_id=forecast_data.category_id,
@@ -144,6 +181,12 @@ def update_forecast(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Forecast not found."
         )
+
+    _ensure_category_belongs_to_user(
+        db,
+        forecast_data.category_id,
+        current_user.id
+    )
 
     update_data = forecast_data.model_dump(
         exclude_unset=True
@@ -260,9 +303,9 @@ def generate_ml_forecast(
 
     except Exception as error:
 
-        print(
-            "Forecast generation error:",
-            error
+        logger.exception(
+            "Forecast generation failed for user %s",
+            current_user.id
         )
 
         raise HTTPException(
