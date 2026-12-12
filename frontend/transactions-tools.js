@@ -1,5 +1,5 @@
 // ======================================================
-// Transactions page: search, filters, CSV import / export
+// Transactions page: search, filters, paging, CSV import / export
 //
 // transactions.js calls buildTransactionQuery() every time it
 // loads the list, so the table always matches the filter bar.
@@ -41,6 +41,90 @@ function buildTransactionQuery() {
     return text ? `?${text}` : "";
 }
 
+// ---------- Paging ----------
+
+let currentPage = 0;
+let pageSize = 50;
+let totalMatches = 0;
+
+// Filters + the page we are on. Only the list uses this: export and the
+// summary cards must cover every matching row, not just one page.
+function buildTransactionListQuery() {
+
+    const params = new URLSearchParams(buildTransactionQuery().slice(1));
+
+    params.set("limit", String(pageSize));
+    params.set("offset", String(currentPage * pageSize));
+
+    return `?${params.toString()}`;
+}
+
+function resetToFirstPage() {
+    currentPage = 0;
+}
+
+function lastPageIndex() {
+    return Math.max(0, Math.ceil(totalMatches / pageSize) - 1);
+}
+
+function updatePager(shownCount) {
+
+    const pager = document.getElementById("pager");
+
+    if (!pager) {
+        return;
+    }
+
+    pager.hidden = totalMatches === 0;
+
+    const first = totalMatches === 0 ? 0 : currentPage * pageSize + 1;
+    const last = currentPage * pageSize + shownCount;
+
+    document.getElementById("pager-info").textContent =
+        `Showing ${first}-${last} of ${totalMatches}`;
+
+    document.getElementById("pagePrev").disabled = currentPage <= 0;
+    document.getElementById("pageNext").disabled = currentPage >= lastPageIndex();
+}
+
+// The four cards cover everything the filters match, not only this page.
+async function refreshTransactionSummary() {
+
+    const token = getAuthToken();
+
+    if (!token) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            `${API_URL}/transactions/summary${buildTransactionQuery()}`,
+            { headers: { "Authorization": `Bearer ${token}` } }
+        );
+
+        if (!response.ok) {
+            return;
+        }
+
+        const data = await response.json();
+        const setText = (id, text) => {
+            const element = document.getElementById(id);
+            if (element) {
+                element.textContent = text;
+            }
+        };
+
+        setText("transaction-total", data.transaction_count);
+        setText("transaction-income", formatCurrency(data.total_income));
+        setText("transaction-expenses", formatCurrency(data.total_expenses));
+        setText("transaction-balance", formatCurrency(data.current_balance));
+
+    } catch (error) {
+        console.error("Could not load the totals:", error);
+    }
+}
+
 function hasActiveFilters() {
 
     const filters = getTransactionFilters();
@@ -54,6 +138,7 @@ function hasActiveFilters() {
 
 // "(12 shown)" next to the table title while a filter is active.
 function updateFilterResultCount(count) {
+    // count = every row matching the filters (not just this page)
 
     const element = document.getElementById("filter-result-count");
 
@@ -61,7 +146,7 @@ function updateFilterResultCount(count) {
         return;
     }
 
-    element.textContent = hasActiveFilters() ? `(${count} shown, filtered)` : "";
+    element.textContent = hasActiveFilters() ? `(${count} match, filtered)` : "";
 }
 
 function showImportMessage(text, success = true) {
@@ -109,7 +194,126 @@ function describeImportError(detail) {
     return detail.message || "Import failed.";
 }
 
-async function importCsvFile(file) {
+// ---------- Import dialog ----------
+
+const IMPORT_FIELD_LABELS = {
+    transaction_date: "Date (required)",
+    description: "Description",
+    amount: "Amount",
+    debit: "Debit (money out)",
+    credit: "Credit (money in)",
+    transaction_type: "Type (income / expense)",
+    category: "Category",
+    merchant: "Merchant",
+    payment_method: "Payment method",
+};
+
+const SIGN_OF_AMOUNT = "__sign__";
+
+let pendingImportFile = null;
+
+function setImportDialogMessage(text, success = false) {
+
+    const element = document.getElementById("importDialogMessage");
+
+    element.textContent = text;
+    element.style.color = success ? "#15803d" : "#b91c1c";
+}
+
+function closeImportDialog() {
+
+    document.getElementById("importModal").classList.remove("show");
+    pendingImportFile = null;
+}
+
+function currentImportMapping() {
+
+    const mapping = {};
+
+    document.querySelectorAll("#importMapping select").forEach(select => {
+        mapping[select.dataset.field] = select.value || null;
+    });
+
+    return mapping;
+}
+
+// Returns a problem description, or "" when the mapping can work.
+function checkImportMapping(mapping) {
+
+    if (!mapping.transaction_date) {
+        return "Choose which column holds the date.";
+    }
+
+    const hasSplit = mapping.debit || mapping.credit;
+
+    if (!hasSplit && !mapping.amount) {
+        return "Choose an Amount column, or Debit / Credit columns.";
+    }
+
+    if (!hasSplit && !mapping.transaction_type) {
+        return "Choose a Type column, or pick \"Sign of amount\" if expenses are negative.";
+    }
+
+    return "";
+}
+
+function renderImportPreview(preview) {
+
+    const head = preview.columns.map(c => `<th>${escapeHTML(c)}</th>`).join("");
+
+    const rows = preview.sample_rows.map(row =>
+        "<tr>" + preview.columns.map(c => `<td>${escapeHTML(row[c] || "")}</td>`).join("") + "</tr>"
+    ).join("");
+
+    document.getElementById("importPreview").innerHTML =
+        `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+
+    document.getElementById("importFileName").textContent =
+        `${preview.filename} - ${preview.total_rows} row(s)`;
+
+    const box = document.getElementById("importMapping");
+
+    box.innerHTML = "";
+
+    preview.fields.forEach(field => {
+
+        const label = document.createElement("label");
+
+        label.append(IMPORT_FIELD_LABELS[field] || field);
+
+        const select = document.createElement("select");
+
+        select.dataset.field = field;
+
+        const none = document.createElement("option");
+        none.value = "";
+        none.textContent = "- not in this file -";
+        select.appendChild(none);
+
+        if (field === "transaction_type") {
+            const sign = document.createElement("option");
+            sign.value = SIGN_OF_AMOUNT;
+            sign.textContent = "Sign of amount (negative = expense)";
+            select.appendChild(sign);
+        }
+
+        preview.columns.forEach(column => {
+            const option = document.createElement("option");
+            option.value = column;
+            option.textContent = column;
+            select.appendChild(option);
+        });
+
+        select.value = preview.suggested_mapping[field] || "";
+
+        label.appendChild(select);
+        box.appendChild(label);
+    });
+
+    document.getElementById("importDayFirst").checked = Boolean(preview.day_first_suggested);
+}
+
+async function openImportDialog(file) {
 
     const token = getAuthToken();
 
@@ -118,21 +322,83 @@ async function importCsvFile(file) {
         return;
     }
 
-    // Offer to create categories that do not exist yet, instead of failing.
-    const createMissing = window.confirm(
-        "If the file uses categories you do not have yet, create them automatically?\n\n" +
-        "OK = create them     Cancel = stop and tell me which are missing"
-    );
-
-    const params = new URLSearchParams({
-        skip_duplicates: "true",
-        create_missing_categories: createMissing ? "true" : "false",
-    });
+    showImportMessage("Reading the file...", true);
 
     const body = new FormData();
     body.append("file", file);
 
-    showImportMessage("Importing...", true);
+    try {
+
+        const response = await fetch(
+            `${API_URL}/import/csv/preview`,
+            {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` },
+                body: body,
+            }
+        );
+
+        if (response.status === 401) {
+            redirectToLogin();
+            return;
+        }
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showImportMessage(describeImportError(data.detail), false);
+            return;
+        }
+
+        showImportMessage("", true);
+
+        pendingImportFile = file;
+        renderImportPreview(data);
+        setImportDialogMessage("");
+        document.getElementById("importModal").classList.add("show");
+
+    } catch (error) {
+
+        console.error("CSV preview failed:", error);
+        showImportMessage("Could not reach the server. Is it running?", false);
+    }
+}
+
+async function confirmImport() {
+
+    const token = getAuthToken();
+
+    if (!token) {
+        redirectToLogin();
+        return;
+    }
+
+    if (!pendingImportFile) {
+        return;
+    }
+
+    const mapping = currentImportMapping();
+    const problem = checkImportMapping(mapping);
+
+    if (problem) {
+        setImportDialogMessage(problem);
+        return;
+    }
+
+    const params = new URLSearchParams({
+        skip_duplicates: String(document.getElementById("importSkipDup").checked),
+        create_missing_categories: String(document.getElementById("importCreateCats").checked),
+        day_first: String(document.getElementById("importDayFirst").checked),
+        mapping: JSON.stringify(mapping),
+    });
+
+    const body = new FormData();
+    body.append("file", pendingImportFile);
+
+    const button = document.getElementById("importConfirm");
+
+    button.disabled = true;
+    setImportDialogMessage("Importing...", true);
 
     try {
 
@@ -153,7 +419,8 @@ async function importCsvFile(file) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showImportMessage(describeImportError(data.detail), false);
+            // Stay open so the user can fix the mapping and try again.
+            setImportDialogMessage(describeImportError(data.detail));
             return;
         }
 
@@ -167,14 +434,20 @@ async function importCsvFile(file) {
             message += ` Created categories: ${data.categories_created.join(", ")}.`;
         }
 
+        closeImportDialog();
         showImportMessage(message, true);
 
+        resetToFirstPage();
         await loadTransactions();
 
     } catch (error) {
 
         console.error("CSV import failed:", error);
-        showImportMessage("Could not reach the server. Is it running?", false);
+        setImportDialogMessage("Could not reach the server. Is it running?");
+
+    } finally {
+
+        button.disabled = false;
     }
 }
 
@@ -260,7 +533,7 @@ async function fillCategoryFilter() {
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    const reload = () => loadTransactions();
+    const reload = () => { resetToFirstPage(); loadTransactions(); };
 
     fillCategoryFilter();
 
@@ -296,7 +569,31 @@ document.addEventListener("DOMContentLoaded", () => {
         fileInput.value = "";   // lets the same file be chosen again later
 
         if (file) {
-            importCsvFile(file);
+            openImportDialog(file);
+        }
+    });
+
+    document.getElementById("importClose").addEventListener("click", closeImportDialog);
+    document.getElementById("importCancel").addEventListener("click", closeImportDialog);
+    document.getElementById("importConfirm").addEventListener("click", confirmImport);
+
+    document.getElementById("pageSize").addEventListener("change", event => {
+        pageSize = Number(event.target.value) || 50;
+        resetToFirstPage();
+        loadTransactions();
+    });
+
+    document.getElementById("pagePrev").addEventListener("click", () => {
+        if (currentPage > 0) {
+            currentPage -= 1;
+            loadTransactions();
+        }
+    });
+
+    document.getElementById("pageNext").addEventListener("click", () => {
+        if (currentPage < lastPageIndex()) {
+            currentPage += 1;
+            loadTransactions();
         }
     });
 });

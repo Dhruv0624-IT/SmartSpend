@@ -293,6 +293,24 @@
 
             </div>
 
+            <div class="pager" id="pager" hidden>
+
+                <span id="pager-info"></span>
+
+                <label class="pager-size">
+                    Rows per page
+                    <select id="pageSize">
+                        <option value="25">25</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+
+                <button type="button" class="tool-button" id="pagePrev">Previous</button>
+                <button type="button" class="tool-button" id="pageNext">Next</button>
+
+            </div>
+
         </section>
 
     </main>
@@ -473,6 +491,28 @@
                 </div>
 
 
+                <!-- REPEATS -->
+                <div class="form-group">
+
+                    <label for="transactionRecurrence">
+                        Repeats
+                    </label>
+
+                    <select id="transactionRecurrence">
+                        <option value="">Does not repeat</option>
+                        <option value="weekly">Every week</option>
+                        <option value="monthly">Every month</option>
+                        <option value="yearly">Every year</option>
+                    </select>
+
+                    <small class="field-hint">
+                        Future copies are added automatically when you log in
+                        or open the dashboard. Past dates are not back-filled.
+                    </small>
+
+                </div>
+
+
                 <!-- SUBMIT -->
                 <button
                     type="submit"
@@ -489,6 +529,45 @@
             <div
                 id="transactionMessage"
                 class="auth-message">
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- IMPORT DIALOG -->
+    <div class="modal-overlay" id="importModal">
+
+        <div class="modal import-modal">
+
+            <div class="modal-header">
+                <h2>Import transactions</h2>
+                <span class="modal-close" id="importClose" role="button" aria-label="Close">&times;</span>
+            </div>
+
+            <p class="import-file" id="importFileName"></p>
+
+            <div class="import-preview" id="importPreview"></div>
+
+            <p class="field-hint">
+                Match each field to a column in your file. Bank statements with
+                separate Debit and Credit columns work too.
+            </p>
+
+            <div class="import-mapping" id="importMapping"></div>
+
+            <div class="import-options">
+                <label><input type="checkbox" id="importDayFirst"> Dates are day first (31/01/2025)</label>
+                <label><input type="checkbox" id="importSkipDup" checked> Skip transactions already saved</label>
+                <label><input type="checkbox" id="importCreateCats" checked> Create categories that do not exist yet</label>
+            </div>
+
+            <div class="auth-message" id="importDialogMessage"></div>
+
+            <div class="import-actions">
+                <button type="button" class="tool-button" id="importCancel">Cancel</button>
+                <button type="button" class="auth-button" id="importConfirm">Import</button>
             </div>
 
         </div>

@@ -2173,3 +2173,75 @@ body {
 .link-button:hover {
     text-decoration: underline;
 }
+
+
+/* ---------- Paging ---------- */
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    font-size: 14px;
+}
+
+.pager[hidden] { display: none; }
+
+.pager-size select { margin-left: 6px; }
+
+.pager .tool-button:disabled { opacity: .5; cursor: default; }
+
+/* ---------- Recurring badge / hints ---------- */
+.recurring-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.field-hint {
+    display: block;
+    margin-top: 4px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+/* ---------- Import dialog ---------- */
+.modal.import-modal {
+    max-width: 760px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.import-preview { overflow-x: auto; margin-bottom: 12px; }
+
+.import-preview table { border-collapse: collapse; font-size: 12px; }
+
+.import-preview th, .import-preview td {
+    border: 1px solid #e5e7eb;
+    padding: 4px 8px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.import-mapping {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.import-mapping label { display: block; font-size: 13px; }
+
+.import-mapping select { width: 100%; margin-top: 3px; }
+
+.import-options { display: grid; gap: 6px; font-size: 14px; margin-bottom: 10px; }
+
+.import-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+
+.import-actions .auth-button { width: auto; }

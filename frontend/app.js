@@ -37,6 +37,19 @@ async function loadDashboard() {
     }
 
 
+    // Add any recurring transactions that came due (best effort: ignore failures)
+    try {
+        await fetch(
+            `${API_URL}/transactions/recurring/run`,
+            {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${token}` }
+            }
+        );
+    } catch (error) {
+        console.warn("Could not run recurring transactions:", error);
+    }
+
     try {
 
         const response = await fetch(
