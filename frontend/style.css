@@ -2245,3 +2245,75 @@ body {
 .import-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 
 .import-actions .auth-button { width: auto; }
+
+
+/* ---------- Transactions: Edit / Delete buttons ---------- */
+.transaction-actions {
+    white-space: nowrap;
+}
+
+.edit-button,
+.delete-button {
+    border: none;
+    padding: 6px 12px;
+    margin-right: 6px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.edit-button {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.edit-button:hover {
+    background: #dbeafe;
+}
+
+.delete-button {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.delete-button:hover {
+    background: #fee2e2;
+}
+
+/* ---------- Show / hide password ---------- */
+.password-field {
+    position: relative;
+    display: block;
+}
+
+.password-field input {
+    padding-right: 46px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    color: #1f2937;
+    background: #f3f4f6;
+}
+
+.password-toggle:focus-visible {
+    outline: 2px solid #2563eb;
+}
